@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍌 Nano Banana Pro Prompt 瀏覽器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --banana: #F5C518;
+    --banana-dark: #D4A800;
+    --bg: #0D0D0D;
+    --surface: #161616;
+    --surface2: #1F1F1F;
+    --border: #2A2A2A;
+    --text: #F0F0F0;
+    --text-muted: #777;
+    --green: #4ADE80;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    background: rgba(13,13,13,0.96);
+    backdrop-filter: blur(14px);
+    z-index: 100;
+    flex-wrap: wrap;
+  }
+
+  .logo {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--banana);
+    font-family: 'Space Mono', monospace;
+    white-space: nowrap;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--text); }
+
+  .search-wrap {
+    flex: 1;
+    min-width: 200px;
+    max-width: 480px;
+    position: relative;
+  }
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .search-wrap input {
+    width: 100%;
+    padding: 9px 16px 9px 38px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-wrap input:focus { border-color: var(--banana); }
+  .search-wrap input::placeholder { color: var(--text-muted); }
+
+  .stats {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    white-space: nowrap;
+    margin-left: auto;
+  }
+  .stats b { color: var(--banana); }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: flex;
+    min-height: calc(100vh - 65px);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 210px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    position: sticky;
+    top: 65px;
+    height: calc(100vh - 65px);
+    overflow-y: auto;
+  }
+  .sidebar::-webkit-scrollbar { width: 3px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-title {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 18px 10px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .cat-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 18px;
+    background: none;
+    border: none;
+    border-left: 2px solid transparent;
+    color: var(--text-muted);
+    font-family: 'Sora', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cat-btn:hover { color: var(--text); background: var(--surface2); }
+  .cat-btn.active {
+    color: var(--banana);
+    border-left-color: var(--banana);
+    background: rgba(245,197,24,0.06);
+  }
+  .cat-count {
+    float: right;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    opacity: 0.45;
+  }
+
+  /* ── MAIN ── */
+  main {
+    flex: 1;
+    padding: 24px 28px;
+    min-width: 0;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .section-title { font-size: 17px; font-weight: 600; }
+  .section-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ── GRID ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .card:hover { border-color: var(--banana); transform: translateY(-2px); }
+
+  .card-img {
+    width: 100%;
+    height: 170px;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .card-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .card-body {
+    padding: 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-preview {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+    font-family: 'Space Mono', monospace;
+  }
+  .card-footer {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .btn-copy {
+    flex: 1;
+    padding: 8px;
+    background: var(--banana);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Sora', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-copy:hover { background: var(--banana-dark); }
+  .btn-copy.copied { background: var(--green); color: #000; }
+
+  .btn-view {
+    padding: 8px 12px;
+    background: var(--surface2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-view:hover { color: var(--text); border-color: var(--banana); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.82);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 660px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 28px;
+  }
+  .modal h2 { font-size: 15px; font-weight: 600; line-height: 1.5; margin-bottom: 16px; }
+
+  .prompt-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    line-height: 1.75;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 320px;
+    overflow-y: auto;
+    margin-bottom: 16px;
+  }
+  .modal-actions { display: flex; gap: 10px; }
+
+  .btn-modal-copy {
+    flex: 1;
+    padding: 10px;
+    background: var(--banana);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Sora', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-modal-copy.copied { background: var(--green); }
+
+  .btn-close {
+    padding: 10px 20px;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Sora', sans-serif;
+    font-size: 13px;
+  }
+
+  /* ── STATES ── */
+  .loading-state, .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-muted);
+  }
+  .loading-state .spinner {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--banana);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ── PAGINATION ── */
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 32px;
+    flex-wrap: wrap;
+  }
+  .page-btn {
+    padding: 7px 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    transition: all 0.15s;
+  }
+  .page-btn:hover:not(:disabled) { border-color: var(--banana); color: var(--text); }
+  .page-btn.active { background: var(--banana); color: #000; border-color: var(--banana); font-weight: 700; }
+  .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .page-ellipsis { color: var(--text-muted); font-size: 13px; padding: 0 4px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .sidebar { display: none; }
+    main { padding: 16px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🍌 <span>Prompt Browser</span></div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="搜尋 prompt 關鍵字..." autocomplete="off">
+  </div>
+  <div class="stats" id="statsText">連線中...</div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">分類</div>
+    <div id="catList"></div>
+  </nav>
+  <main>
+    <div class="section-header">
+      <div class="section-title" id="sectionTitle">全部 Prompts</div>
+      <div class="section-sub" id="resultCount"></div>
+    </div>
+    <div id="gridContainer">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>正在從 GitHub 載入資料...</p>
+      </div>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle"></h2>
+    <div class="prompt-box" id="modalPrompt"></div>
+    <div class="modal-actions">
+      <button class="btn-modal-copy" id="modalCopyBtn">📋 複製完整 Prompt</button>
+      <button class="btn-close" id="modalCloseBtn">關閉</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──
+const MANIFEST_URL = 'https://raw.githubusercontent.com/YouMind-OpenLab/nano-banana-pro-prompts-recommend-skill/main/references/manifest.json';
+const BASE_URL     = 'https://raw.githubusercontent.com/YouMind-OpenLab/nano-banana-pro-prompts-recommend-skill/main/references/';
+const PER_PAGE     = 24;
+
+// ── STATE ──
+let allPrompts      = [];
+let filteredPrompts = [];
+let currentPage     = 1;
+let currentCat      = 'all';
+let currentCatTitle = '全部 Prompts';
+let modalPromptText = '';
+let searchTimer     = null;
+
+// ── CATEGORY LABELS ──
+const CAT_LABELS = {
+  'social-media-post': '社群媒體貼文',
+  'product-marketing': '產品行銷',
+  'portrait':          '人像攝影',
+  'lifestyle':         '生活風格',
+  'architecture':      '建築空間',
+  'food':              '美食',
+  'fashion':           '時尚服飾',
+  'nature':            '自然風景',
+  'art':               '藝術創作',
+  'business':          '商業用途',
+  'anime':             '動漫插畫',
+  'sci-fi':            '科幻未來',
+  'vintage':           '復古懷舊',
+  'minimalist':        '極簡風格',
+  'others':            '其他',
+};
+
+// ── INIT ──
+async function init() {
+  try {
+    const res      = await fetch(MANIFEST_URL);
+    const manifest = await res.json();
+    const total    = manifest.totalPrompts || 0;
+
+    document.getElementById('statsText').innerHTML =
+      `共 <b>${total.toLocaleString()}</b> 個 prompts`;
+
+    buildSidebar(manifest.categories || [], total);
+    await loadCategory('all', manifest.categories || []);
+  } catch (e) {
+    showError('無法連接 GitHub，請確認網路連線後重新整理頁面。');
+    document.getElementById('statsText').textContent = '載入失敗';
+  }
+}
+
+// ── SIDEBAR ──
+function buildSidebar(categories, total) {
+  const list = document.getElementById('catList');
+  list.innerHTML = '';
+  addCatBtn(list, 'all', '全部', total, true);
+  for (const cat of categories) {
+    const label = CAT_LABELS[cat.slug] || cat.title || cat.slug;
+    addCatBtn(list, cat.slug, label, cat.count, false, cat);
+  }
+}
+
+function addCatBtn(container, slug, label, count, active, catObj) {
+  const btn = document.createElement('button');
+  btn.className = 'cat-btn' + (active ? ' active' : '');
+  btn.dataset.slug = slug;
+  btn.innerHTML = `${label} <span class="cat-count">${count ? count.toLocaleString() : ''}</span>`;
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentCatTitle = label;
+    document.getElementById('sectionTitle').textContent = label;
+    document.getElementById('searchInput').value = '';
+    loadCategory(slug, null, catObj);
+  });
+  container.appendChild(btn);
+}
+
+// ── LOAD CATEGORY ──
+async function loadCategory(slug, allCategories, catObj) {
+  showLoading();
+  document.getElementById('pagination').innerHTML = '';
+  currentCat = slug;
+
+  try {
+    if (slug === 'all') {
+      // Load first 4 categories as sample
+      const res      = await fetch(MANIFEST_URL);
+      const manifest = await res.json();
+      const cats     = (manifest.categories || []).slice(0, 4);
+      allPrompts     = [];
+      for (const cat of cats) {
+        try {
+          const r    = await fetch(BASE_URL + cat.file);
+          const data = await r.json();
+          const arr  = Array.isArray(data) ? data : (data.prompts || []);
+          allPrompts.push(...arr);
+        } catch (_) {}
+      }
+    } else {
+      const file = catObj?.file || (slug + '.json');
+      const res  = await fetch(BASE_URL + file);
+      const data = await res.json();
+      allPrompts = Array.isArray(data) ? data : (data.prompts || []);
+    }
+
+    filteredPrompts = [...allPrompts];
+    currentPage = 1;
+    renderGrid();
+  } catch (e) {
+    showError('此分類載入失敗，請稍後再試。');
+  }
+}
+
+// ── SEARCH ──
+document.getElementById('searchInput').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    filteredPrompts = q
+      ? allPrompts.filter(p => {
+          const haystack = [p.title, p.description, p.prompt, p.content, p.text]
+            .filter(Boolean).join(' ').toLowerCase();
+          return haystack.includes(q);
+        })
+      : [...allPrompts];
+    currentPage = 1;
+    renderGrid();
+  }, 280);
+});
+
+// ── RENDER GRID ──
+function renderGrid() {
+  const total      = filteredPrompts.length;
+  const totalPages = Math.ceil(total / PER_PAGE);
+  const start      = (currentPage - 1) * PER_PAGE;
+  const items      = filteredPrompts.slice(start, start + PER_PAGE);
+
+  document.getElementById('resultCount').textContent = `${total.toLocaleString()} 筆`;
+
+  if (items.length === 0) {
+    document.getElementById('gridContainer').innerHTML =
+      `<div class="empty-state"><div class="icon">🔍</div><p>沒有找到符合的 prompt</p></div>`;
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+
+  for (const p of items) {
+    grid.appendChild(buildCard(p));
+  }
+
+  document.getElementById('gridContainer').innerHTML = '';
+  document.getElementById('gridContainer').appendChild(grid);
+  renderPagination(totalPages);
+}
+
+// ── BUILD CARD ──
+function buildCard(p) {
+  const promptText = p.prompt || p.content || p.text || JSON.stringify(p, null, 2);
+  const title      = p.title || (p.description || '').slice(0, 60) || 'Untitled';
+  const preview    = promptText.slice(0, 130) + (promptText.length > 130 ? '…' : '');
+  const imgSrc     = p.sourceMedia?.[0]?.url || p.image || p.preview || '';
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-img">
+      ${imgSrc
+        ? `<img src="${esc(imgSrc)}" alt="" loading="lazy" onerror="this.parentNode.innerHTML='🍌'">`
+        : '🍌'}
+    </div>
+    <div class="card-body">
+      <div class="card-title">${esc(title)}</div>
+      <div class="card-preview">${esc(preview)}</div>
+      <div class="card-footer">
+        <button class="btn-copy">📋 複製</button>
+        <button class="btn-view">全文</button>
+      </div>
+    </div>
+  `;
+
+  card.querySelector('.btn-copy').addEventListener('click', function() {
+    copyText(promptText, this);
+  });
+  card.querySelector('.btn-view').addEventListener('click', () => {
+    openModal(title, promptText);
+  });
+
+  return card;
+}
+
+// ── PAGINATION ──
+function renderPagination(totalPages) {
+  const pag = document.getElementById('pagination');
+  if (totalPages <= 1) { pag.innerHTML = ''; return; }
+
+  const frag = document.createDocumentFragment();
+  const addBtn = (label, page, active, disabled) => {
+    const btn = document.createElement('button');
+    btn.className = 'page-btn' + (active ? ' active' : '');
+    btn.textContent = label;
+    btn.disabled = disabled;
+    btn.addEventListener('click', () => goPage(page));
+    frag.appendChild(btn);
+  };
+  const addEllipsis = () => {
+    const s = document.createElement('span');
+    s.className = 'page-ellipsis';
+    s.textContent = '…';
+    frag.appendChild(s);
+  };
+
+  addBtn('←', currentPage - 1, false, currentPage === 1);
+
+  for (let i = 1; i <= totalPages; i++) {
+    if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 2) {
+      addBtn(i, i, i === currentPage, false);
+    } else if (Math.abs(i - currentPage) === 3) {
+      addEllipsis();
+    }
+  }
+
+  addBtn('→', currentPage + 1, false, currentPage === totalPages);
+  pag.innerHTML = '';
+  pag.appendChild(frag);
+}
+
+function goPage(n) {
+  const max = Math.ceil(filteredPrompts.length / PER_PAGE);
+  if (n < 1 || n > max) return;
+  currentPage = n;
+  renderGrid();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── MODAL ──
+function openModal(title, prompt) {
+  modalPromptText = prompt;
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalPrompt').textContent = prompt;
+  document.getElementById('modalCopyBtn').textContent = '📋 複製完整 Prompt';
+  document.getElementById('modalCopyBtn').classList.remove('copied');
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+document.getElementById('modalCopyBtn').addEventListener('click', function() {
+  copyText(modalPromptText, this, '📋 複製完整 Prompt');
+});
+document.getElementById('modalCloseBtn').addEventListener('click', () => {
+  document.getElementById('modalOverlay').classList.remove('open');
+});
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+});
+
+// ── COPY ──
+function copyText(text, btn, defaultLabel) {
+  const orig = defaultLabel || '📋 複製';
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✅ 已複製！';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.classList.remove('copied');
+    }, 2200);
+  }).catch(() => {
+    // fallback for older browsers
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    btn.textContent = '✅ 已複製！';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.classList.remove('copied');
+    }, 2200);
+  });
+}
+
+// ── HELPERS ──
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function showLoading() {
+  document.getElementById('gridContainer').innerHTML =
+    `<div class="loading-state"><div class="spinner"></div><p>載入中...</p></div>`;
+}
+
+function showError(msg) {
+  document.getElementById('gridContainer').innerHTML =
+    `<div class="empty-state"><div class="icon">⚠️</div><p>${msg}</p></div>`;
+}
+
+// ── START ──
+init();
+</script>
+</body>
+</html>
